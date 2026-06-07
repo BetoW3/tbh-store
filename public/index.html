@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TBH Market — Task Bar Hero</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0b0c10;
+    --surface:   #12141a;
+    --surface2:  #1a1d26;
+    --border:    #2a2d3a;
+    --gold:      #c9a84c;
+    --gold-dim:  #7a6230;
+    --text:      #d4cfc4;
+    --text-dim:  #6b6860;
+    --legendary: #f0a500;
+    --immortal:  #e040fb;
+    --normal:    #78909c;
+    --rare:      #42a5f5;
+    --red:       #e05252;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(201,168,76,.08), transparent),
+      radial-gradient(ellipse 50% 60% at 90% 80%, rgba(155,93,229,.05), transparent);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    padding: 2.5rem 2rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 1.5rem;
+    background: linear-gradient(180deg, rgba(201,168,76,.06) 0%, transparent 100%);
+  }
+  .logo-icon {
+    width: 52px; height: 52px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem; box-shadow: 0 0 20px rgba(201,168,76,.3);
+  }
+  header h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: .08em;
+    text-shadow: 0 0 30px rgba(201,168,76,.4);
+    line-height: 1.1;
+  }
+  header p { font-size: .95rem; color: var(--text-dim); margin-top: .2rem; font-style: italic; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; justify-content: flex-end; }
+  #status-badge {
+    font-size: .78rem; padding: .3rem .75rem;
+    border-radius: 20px; font-family: 'Cinzel', serif; letter-spacing: .05em;
+    background: rgba(201,168,76,.12); border: 1px solid var(--gold-dim); color: var(--gold);
+  }
+  #refresh-btn {
+    background: transparent; border: 1px solid var(--gold-dim); color: var(--gold);
+    padding: .4rem .9rem; border-radius: 6px;
+    font-family: 'Cinzel', serif; font-size: .78rem; letter-spacing: .06em;
+    cursor: pointer; transition: all .2s;
+  }
+  #refresh-btn:hover { background: rgba(201,168,76,.1); border-color: var(--gold); }
+  #refresh-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── PROGRESS BAR ── */
+  #progress-wrap {
+    position: relative; z-index: 10;
+    height: 3px; background: var(--border);
+    display: none;
+  }
+  #progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    width: 0%; transition: width .3s;
+  }
+
+  /* ── CONTROLS ── */
+  .controls {
+    position: relative; z-index: 10;
+    padding: 1.2rem 2rem;
+    display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 200px; max-width: 380px; }
+  .search-wrap input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px;
+    padding: .6rem 1rem .6rem 2.4rem;
+    font-family: 'Crimson Pro', serif; font-size: 1rem;
+    outline: none; transition: border-color .2s;
+  }
+  .search-wrap input:focus { border-color: var(--gold-dim); }
+  .search-icon { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; }
+
+  select {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px;
+    padding: .6rem .9rem; font-family: 'Crimson Pro', serif; font-size: .95rem;
+    outline: none; cursor: pointer; transition: border-color .2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6860' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right .7rem center; padding-right: 2rem;
+  }
+  select:focus { border-color: var(--gold-dim); }
+  .stats-bar { margin-left: auto; font-size: .85rem; color: var(--text-dim); font-style: italic; }
+
+  .tier-pills { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .pill {
+    padding: .3rem .8rem; border-radius: 20px; font-size: .78rem;
+    font-family: 'Cinzel', serif; letter-spacing: .05em;
+    cursor: pointer; transition: all .2s; border: 1px solid transparent; user-select: none;
+  }
+  .pill[data-tier="all"]       { border-color: var(--border); color: var(--text-dim); }
+  .pill[data-tier="Immortal"]  { border-color: var(--immortal); color: var(--immortal); }
+  .pill[data-tier="Legendary"] { border-color: var(--legendary); color: var(--legendary); }
+  .pill[data-tier="Rare"]      { border-color: var(--rare); color: var(--rare); }
+  .pill[data-tier="Normal"]    { border-color: var(--normal); color: var(--normal); }
+  .pill:hover { filter: brightness(1.2); }
+  .pill[data-tier="all"].active       { background: rgba(255,255,255,.07); border-color: var(--text-dim); color: var(--text); }
+  .pill[data-tier="Immortal"].active  { background: rgba(224,64,251,.15); }
+  .pill[data-tier="Legendary"].active { background: rgba(240,165,0,.15); }
+  .pill[data-tier="Rare"].active      { background: rgba(66,165,245,.15); }
+  .pill[data-tier="Normal"].active    { background: rgba(120,144,156,.15); }
+
+  /* ── GRID ── */
+  main { position: relative; z-index: 5; padding: 1.5rem 2rem 3rem; }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    overflow: hidden; cursor: pointer; position: relative; display: flex; flex-direction: column;
+    transition: transform .2s, box-shadow .2s, border-color .2s;
+    opacity: 0; animation: fadeUp .35s forwards;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+  .card[data-tier="Immortal"]          { border-color: rgba(224,64,251,.25); }
+  .card[data-tier="Immortal"]:hover    { border-color: var(--immortal); box-shadow: 0 8px 30px rgba(224,64,251,.15); }
+  .card[data-tier="Legendary"]         { border-color: rgba(240,165,0,.25); }
+  .card[data-tier="Legendary"]:hover   { border-color: var(--legendary); box-shadow: 0 8px 30px rgba(240,165,0,.15); }
+  .card[data-tier="Rare"]              { border-color: rgba(66,165,245,.2); }
+  .card[data-tier="Rare"]:hover        { border-color: var(--rare); box-shadow: 0 8px 30px rgba(66,165,245,.12); }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-img {
+    width: 100%; height: 130px; background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .card-img img {
+    max-width: 100%; max-height: 100%; object-fit: contain; padding: .5rem;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,.6));
+    transition: transform .3s;
+  }
+  .card:hover .card-img img { transform: scale(1.06); }
+  .img-placeholder { font-size: 2.5rem; color: var(--border); }
+
+  .tier-badge {
+    position: absolute; top: .5rem; right: .5rem;
+    font-family: 'Cinzel', serif; font-size: .65rem; letter-spacing: .07em;
+    padding: .2rem .55rem; border-radius: 10px; font-weight: 600;
+  }
+  .tier-Immortal  { background: rgba(224,64,251,.2);  color: var(--immortal);  border: 1px solid rgba(224,64,251,.4); }
+  .tier-Legendary { background: rgba(240,165,0,.2);   color: var(--legendary); border: 1px solid rgba(240,165,0,.4); }
+  .tier-Rare      { background: rgba(66,165,245,.2);  color: var(--rare);      border: 1px solid rgba(66,165,245,.4); }
+  .tier-Normal    { background: rgba(120,144,156,.15); color: var(--normal);   border: 1px solid rgba(120,144,156,.3); }
+
+  .card-body { padding: .85rem 1rem 1rem; flex: 1; display: flex; flex-direction: column; gap: .35rem; }
+  .card-category { font-size: .75rem; color: var(--text-dim); letter-spacing: .05em; font-style: italic; }
+  .card-name { font-family: 'Cinzel', serif; font-size: .88rem; font-weight: 600; line-height: 1.3; }
+  .card-footer {
+    margin-top: auto; padding-top: .6rem;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    border-top: 1px solid var(--border);
+  }
+  .price-label { font-size: .7rem; color: var(--text-dim); }
+  .price { font-family: 'Cinzel', serif; font-weight: 900; font-size: 1.15rem; color: var(--gold); text-shadow: 0 0 12px rgba(201,168,76,.3); }
+  .qty { font-size: .72rem; color: var(--text-dim); text-align: right; }
+
+  /* ── LOADING ── */
+  #loading {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1rem; padding: 6rem 2rem;
+    color: var(--text-dim); font-style: italic;
+  }
+  #loading-detail { font-size: .82rem; color: var(--text-dim); margin-top: -.4rem; }
+  .spinner {
+    width: 44px; height: 44px; border: 3px solid var(--border);
+    border-top-color: var(--gold); border-radius: 50%;
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── ERROR ── */
+  #error-box {
+    display: none; margin: 2rem auto; max-width: 500px;
+    background: rgba(224,82,82,.08); border: 1px solid rgba(224,82,82,.25);
+    border-radius: 10px; padding: 1.5rem 2rem; text-align: center;
+  }
+  #error-box p { color: #e08888; font-size: 1rem; line-height: 1.6; }
+  #error-box small { color: var(--text-dim); font-size: .83rem; display: block; margin-top: .4rem; }
+  #retry-btn {
+    margin-top: 1rem; background: transparent; border: 1px solid var(--red);
+    color: var(--red); padding: .4rem 1.2rem; border-radius: 6px;
+    font-family: 'Cinzel', serif; font-size: .78rem; cursor: pointer; transition: all .2s;
+  }
+  #retry-btn:hover { background: rgba(224,82,82,.1); }
+
+  /* ── EMPTY ── */
+  #empty { display: none; text-align: center; padding: 5rem 2rem; color: var(--text-dim); font-style: italic; font-size: 1.05rem; }
+
+  /* ── PAGINATION ── */
+  #pagination { display: flex; justify-content: center; align-items: center; gap: .5rem; padding: 1.5rem 2rem 0; flex-wrap: wrap; }
+  .page-btn {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: .4rem .75rem;
+    font-family: 'Cinzel', serif; font-size: .78rem; cursor: pointer; transition: all .2s; min-width: 36px;
+  }
+  .page-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+  .page-btn.active { background: rgba(201,168,76,.15); border-color: var(--gold); color: var(--gold); }
+  .page-btn:disabled { opacity: .3; cursor: not-allowed; }
+
+  footer {
+    position: relative; z-index: 10;
+    text-align: center; padding: 1.5rem 2rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim); font-size: .8rem; font-style: italic;
+  }
+  footer a { color: var(--gold-dim); text-decoration: none; }
+  footer a:hover { color: var(--gold); }
+
+  @media (max-width: 600px) {
+    header { flex-wrap: wrap; }
+    .controls { flex-direction: column; align-items: flex-start; }
+    .stats-bar { margin-left: 0; }
+    main { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">⚔️</div>
+  <div>
+    <h1>TBH Market</h1>
+    <p>Task Bar Hero — Steam Community Market</p>
+  </div>
+  <div class="header-right">
+    <span id="status-badge">Cargando…</span>
+    <button id="refresh-btn" onclick="loadAllItems(true)">↺ Actualizar</button>
+  </div>
+</header>
+
+<div id="progress-wrap"><div id="progress-bar"></div></div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search" placeholder="Buscar item…" oninput="applyFilters()">
+  </div>
+  <select id="category-filter" onchange="applyFilters()">
+    <option value="">Todas las categorías</option>
+  </select>
+  <select id="sort-filter" onchange="applyFilters()">
+    <option value="popular">Popularidad</option>
+    <option value="price-asc">Precio ↑</option>
+    <option value="price-desc">Precio ↓</option>
+    <option value="name">Nombre A–Z</option>
+    <option value="qty-desc">Mayor cantidad</option>
+  </select>
+  <div class="tier-pills">
+    <span class="pill active" data-tier="all"      onclick="setTier('all')">Todos</span>
+    <span class="pill"        data-tier="Immortal"  onclick="setTier('Immortal')">Immortal</span>
+    <span class="pill"        data-tier="Legendary" onclick="setTier('Legendary')">Legendary</span>
+    <span class="pill"        data-tier="Rare"      onclick="setTier('Rare')">Rare</span>
+    <span class="pill"        data-tier="Normal"    onclick="setTier('Normal')">Normal</span>
+  </div>
+  <span class="stats-bar" id="stats-bar">—</span>
+</div>
+
+<main>
+  <div id="loading">
+    <div class="spinner"></div>
+    <span>Cargando items del mercado…</span>
+    <span id="loading-detail"></span>
+  </div>
+  <div id="error-box">
+    <p>❌ No fue posible cargar los datos del mercado.</p>
+    <small id="error-detail"></small>
+    <small>Asegúrate de que el servidor (<code>server.js</code>) esté corriendo.</small>
+    <br><button id="retry-btn" onclick="loadAllItems(true)">Reintentar</button>
+  </div>
+  <div id="empty">No se encontraron items con esos filtros.</div>
+  <div id="grid"></div>
+  <div id="pagination"></div>
+</main>
+
+<footer>
+  Datos obtenidos en tiempo real de
+  <a href="https://steamcommunity.com/market/search?appid=3678970" target="_blank">Steam Community Market</a>.
+  Precios en USD · TBH Market no está afiliado con Valve.
+</footer>
+
+<script>
+// ── CONFIG ──
+// En desarrollo el proxy corre en :3000, en producción en el mismo origen.
+const API_BASE = window.location.port === '3000' || window.location.hostname === 'localhost'
+  ? ''           // mismo servidor (node server.js sirve el HTML y la API)
+  : '';          // en producción también mismo origen
+
+const APP_ID = 3678970;
+const PAGE_SZ  = 100;
+const CARD_PP  = 48;
+
+// ── STATE ──
+let allItems    = [];
+let filtered    = [];
+let activeTier  = 'all';
+let currentPage = 1;
+
+// ── TIER DETECTION ──
+function detectTier(name) {
+  if (/immortal/i.test(name))  return 'Immortal';
+  if (/legendary/i.test(name)) return 'Legendary';
+  if (/torment|nightmare|hell/i.test(name)) return 'Legendary';
+  if (/rare/i.test(name))      return 'Rare';
+  return 'Normal';
+}
+function cleanCategory(raw) {
+  return raw ? raw.replace(/\s*-\s*Lv\.\s*/g, ' Lv.').trim() : 'Misc';
+}
+
+// ── FETCH via proxy ──
+async function fetchPage(start) {
+  const res = await fetch(`${API_BASE}/api/items?start=${start}&count=${PAGE_SZ}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+async function loadAllItems(force = false) {
+  if (allItems.length && !force) return;
+  allItems = [];
+  setLoading(true);
+  setError(false);
+  document.getElementById('refresh-btn').disabled = true;
+  setProgress(0);
+
+  try {
+    // first page → get total
+    setDetail('Obteniendo lista de items…');
+    const first = await fetchPage(0);
+    if (first.error) throw new Error(first.error);
+
+    const total = first.total_count || 0;
+    let items   = parseItems(first.results || []);
+    const pages = Math.min(Math.ceil(total / PAGE_SZ), 30);
+    setProgress(Math.round(100 / pages));
+
+    // remaining pages in parallel batches of 5
+    const remaining = [];
+    for (let i = 1; i < pages; i++) remaining.push(i);
+
+    while (remaining.length) {
+      const batch = remaining.splice(0, 5);
+      setDetail(`Cargando… ${items.length} / ~${total}`);
+      const results = await Promise.allSettled(batch.map(i => fetchPage(i * PAGE_SZ)));
+      for (const r of results) {
+        if (r.status === 'fulfilled' && !r.value.error)
+          items = items.concat(parseItems(r.value.results || []));
+      }
+      setProgress(Math.round(((pages - remaining.length) / pages) * 100));
+    }
+
+    allItems = items;
+    buildCategoryFilter();
+    applyFilters();
+    setStatus(`${allItems.length} items`);
+  } catch(e) {
+    setError(true, e.message);
+    setStatus('Error');
+  } finally {
+    setLoading(false);
+    setProgress(0);
+    document.getElementById('refresh-btn').disabled = false;
+  }
+}
+
+function parseItems(results) {
+  return results.map(r => {
+    const name      = r.name || r.hash_name || '?';
+    const typeRaw   = r.asset_description?.type || '';
+    const category  = cleanCategory(typeRaw);
+    const tier      = detectTier(name);
+    const priceStr  = r.sell_price_text || '$?';
+    const priceNum  = r.sell_price ? r.sell_price / 100 : null;
+    const qty       = r.sell_listings || 0;
+    const imgHash   = r.asset_description?.icon_url || '';
+    const imgUrl    = imgHash
+      ? `https://community.fastly.steamstatic.com/economy/image/${imgHash}/96fx96f`
+      : null;
+    const hashName  = r.hash_name || name;
+    const steamUrl  = `https://steamcommunity.com/market/listings/${APP_ID}/${encodeURIComponent(hashName)}`;
+    return { name, category, tier, priceStr, priceNum, qty, imgUrl, steamUrl, sortIndex: qty };
+  });
+}
+
+// ── UI HELPERS ──
+function setLoading(on) {
+  document.getElementById('loading').style.display = on ? 'flex' : 'none';
+  document.getElementById('grid').style.display    = on ? 'none' : 'grid';
+}
+function setError(on, msg = '') {
+  const box = document.getElementById('error-box');
+  box.style.display = on ? 'block' : 'none';
+  document.getElementById('error-detail').textContent = msg;
+  if (on) document.getElementById('grid').style.display = 'none';
+}
+function setStatus(txt)  { document.getElementById('status-badge').textContent = txt; }
+function setDetail(txt)  { document.getElementById('loading-detail').textContent = txt; }
+function setProgress(pct) {
+  const wrap = document.getElementById('progress-wrap');
+  wrap.style.display = pct > 0 && pct < 100 ? 'block' : 'none';
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+function setTier(t) {
+  activeTier = t;
+  document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.tier === t));
+  applyFilters();
+}
+
+// ── CATEGORY FILTER ──
+function buildCategoryFilter() {
+  const cats = [...new Set(allItems.map(i => i.category))].sort();
+  const sel  = document.getElementById('category-filter');
+  sel.length = 1;
+  cats.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+}
+
+// ── FILTER + SORT ──
+function applyFilters() {
+  const q    = document.getElementById('search').value.toLowerCase().trim();
+  const cat  = document.getElementById('category-filter').value;
+  const sort = document.getElementById('sort-filter').value;
+
+  filtered = allItems.filter(item => {
+    if (activeTier !== 'all' && item.tier !== activeTier) return false;
+    if (cat && item.category !== cat) return false;
+    if (q && !item.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    if (sort === 'price-asc')  return (a.priceNum ?? 9999) - (b.priceNum ?? 9999);
+    if (sort === 'price-desc') return (b.priceNum ?? 0) - (a.priceNum ?? 0);
+    if (sort === 'name')       return a.name.localeCompare(b.name);
+    if (sort === 'qty-desc')   return b.qty - a.qty;
+    return b.sortIndex - a.sortIndex;
+  });
+
+  currentPage = 1;
+  document.getElementById('stats-bar').textContent =
+    `${filtered.length} item${filtered.length !== 1 ? 's' : ''}`;
+  renderPage();
+}
+
+// ── RENDER ──
+function renderPage() {
+  const grid  = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  grid.innerHTML = '';
+
+  if (!filtered.length) { empty.style.display = 'block'; document.getElementById('pagination').innerHTML = ''; return; }
+  empty.style.display = 'none';
+
+  const start = (currentPage - 1) * CARD_PP;
+  filtered.slice(start, start + CARD_PP).forEach((item, idx) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.tier = item.tier;
+    card.style.animationDelay = `${idx * 16}ms`;
+    card.onclick = () => window.open(item.steamUrl, '_blank');
+    card.innerHTML = `
+      <div class="card-img">
+        ${item.imgUrl
+          ? `<img src="${item.imgUrl}" alt="${item.name}" loading="lazy" onerror="this.parentNode.innerHTML='<span class=img-placeholder>🎮</span>'">`
+          : '<span class="img-placeholder">🎮</span>'}
+        <span class="tier-badge tier-${item.tier}">${item.tier}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-category">${item.category}</div>
+        <div class="card-name">${item.name}</div>
+        <div class="card-footer">
+          <div>
+            <div class="price-label">Precio mín.</div>
+            <div class="price">${item.priceStr}</div>
+          </div>
+          <div class="qty">${item.qty.toLocaleString()} en venta</div>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+  renderPagination();
+}
+
+function renderPagination() {
+  const total = Math.ceil(filtered.length / CARD_PP);
+  const pag   = document.getElementById('pagination');
+  pag.innerHTML = '';
+  if (total <= 1) return;
+  const btn = (lbl, page, disabled, active) => {
+    const b = document.createElement('button');
+    b.className = 'page-btn' + (active ? ' active' : '');
+    b.textContent = lbl; b.disabled = disabled;
+    b.onclick = () => { currentPage = page; renderPage(); window.scrollTo({top:0,behavior:'smooth'}); };
+    return b;
+  };
+  pag.appendChild(btn('«', 1,              currentPage === 1,     false));
+  pag.appendChild(btn('‹', currentPage-1,  currentPage === 1,     false));
+  let lo = Math.max(1, currentPage-2), hi = Math.min(total, lo+4);
+  lo = Math.max(1, hi-4);
+  for (let p = lo; p <= hi; p++) pag.appendChild(btn(p, p, false, p === currentPage));
+  pag.appendChild(btn('›', currentPage+1, currentPage === total, false));
+  pag.appendChild(btn('»', total,          currentPage === total, false));
+}
+
+// ── INIT ──
+loadAllItems();
+</script>
+</body>
+</html>
